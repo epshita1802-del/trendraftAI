@@ -1,9 +1,8 @@
 import axios from 'axios'
 
-// Default '/api' goes through the Vite dev proxy. Set VITE_API_URL (for example
-// http://localhost:5000/api) in client/.env if the API is hosted somewhere else.
-const apiBase = import.meta.env.VITE_API_URL || '/api'
-const api = axios.create({ baseURL: apiBase, timeout: 30000 })
+const isLocal = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
+const apiBase = import.meta.env.VITE_API_URL || (isLocal ? '/api' : 'https://onrender.com')
+const api = axios.create({ baseURL: apiBase, timeout: 45000 })
 
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('tc_token')
@@ -33,9 +32,10 @@ export const assetUrl = path => {
 
 /** A human-readable message for any failed request. */
 export function errorMessage(error, fallback = 'Something went wrong.') {
-  if (error?.code === 'ECONNABORTED') return 'The request took too long. Please try again.'
-  if (!error?.response) return 'Cannot reach the TrendCraft server. Make sure the backend is running (npm run dev) and try again.'
+  if (error?.code === 'ECONNABORTED') return 'The server is waking up — please try again in a few seconds.'
+  if (!error?.response) return 'Cannot reach the TrendCraft server. Please try again in a moment.'
   if (error.response.status === 401) return 'Your session has expired. Please log in again.'
   return error.response.data?.message || fallback
 }
+
 export default api
